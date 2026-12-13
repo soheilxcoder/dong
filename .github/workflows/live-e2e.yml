@@ -23,24 +23,33 @@ jobs:
           for u in /.well-known/assetlinks.json /apk/ /apk/latest.json /icons/icon-192.png /nope; do
             out=$(curl -sk --http1.1 --resolve dong.arounidea.com:443:185.192.112.49 -o /tmp/b2 -D - --max-time 25 -w 'CODE=%{http_code} T=%{time_total} SIZE=%{size_download} ERR=%{errormsg}' "https://dong.arounidea.com$u" 2>&1 | tr '\r\n' '  ' | head -c 600); echo "::notice title=v$u::$out"; done
           echo "::notice title=dns::$(getent hosts dong.arounidea.com || echo no-dns) / 1.1.1.1 says: $(curl -s 'https://1.1.1.1/dns-query?name=dong.arounidea.com&type=A' -H 'accept: application/dns-json' | head -c 300) / 8.8.8.8 says: $(curl -s 'https://dns.google/resolve?name=dong.arounidea.com&type=A' | head -c 300)"
-          echo "::notice title=dns-rt::getent: $(getent hosts dong-rt.arounidea.com || echo no-dns) / 1.1.1.1: $(curl -s 'https://1.1.1.1/dns-query?name=dong-rt.arounidea.com&type=A' -H 'accept: application/dns-json' | head -c 250) / google: $(curl -s 'https://dns.google/resolve?name=dong-rt.arounidea.com&type=A' | head -c 250)"
-          echo "::notice title=tls-strict::no -k, like the app: $(curl -s --resolve dong.arounidea.com:443:185.192.112.49 -o /dev/null -w 'http=%{http_code} ssl_verify=%{ssl_verify_result} err=%{errormsg}' --max-time 20 https://dong.arounidea.com/api/ 2>&1)"
-          chain=$(openssl s_client -connect 185.192.112.49:443 -servername dong.arounidea.com -showcerts </dev/null 2>&1 | grep -c 'BEGIN CERT' || true)
-          vrfy=$(openssl s_client -connect 185.192.112.49:443 -servername dong.arounidea.com </dev/null 2>&1 | grep -o 'Verify return code: [^ ]* ([^)]*)' | tail -1)
-          subj=$(openssl s_client -connect 185.192.112.49:443 -servername dong.arounidea.com </dev/null 2>&1 | grep -o 'subject=.*' | head -1 | cut -c1-160)
-          echo "::notice title=cert-chain::certs_in_chain=$chain $vrfy $subj"
-          pre=$(curl -s -o /dev/null -D - --http1.1 --resolve dong.arounidea.com:443:185.192.112.49 -X OPTIONS -H 'Origin: https://localhost' -H 'Access-Control-Request-Method: POST' -H 'Access-Control-Request-Headers: content-type, authorization' --max-time 20 https://dong.arounidea.com/api/auth/register 2>&1 | tr -d '\r' | grep -iE 'HTTP/|access-control' | paste -sd'|' -)
-          echo "::notice title=cors-preflight::$pre"
-          uname="probe_$RANDOM$RANDOM"
-          reg=$(curl -s --http1.1 --resolve dong.arounidea.com:443:185.192.112.49 -X POST -H 'Content-Type: application/json' -H 'Origin: https://localhost' --data-binary '{"fullName":"Probe User","username":"'"$uname"'","password":"probe-pass-1"}' -w '|CODE=%{http_code}' --max-time 20 https://dong.arounidea.com/api/auth/register 2>&1 | head -c 400)
-          tok=$(echo "$reg" | sed -n 's/.*"token":"\([^"]*\)".*/\1/p')
-          echo "::notice title=api-register::$reg"
-          me=$(curl -s --http1.1 --resolve dong.arounidea.com:443:185.192.112.49 -H 'Origin: https://localhost' -H "Authorization: Bearer $tok" -w '|CODE=%{http_code}' --max-time 20 https://dong.arounidea.com/api/users/me 2>&1 | head -c 300)
-          echo "::notice title=api-me::$me"
-          syn=$(curl -s --http1.1 --resolve dong.arounidea.com:443:185.192.112.49 -H 'Origin: https://localhost' -H "Authorization: Bearer $tok" -w '|CODE=%{http_code}' --max-time 20 https://dong.arounidea.com/api/sync 2>&1 | head -c 300)
-          echo "::notice title=api-sync::$syn"
-          rth=$(curl -s --max-time 10 -w '|CODE=%{http_code} ERR=%{errormsg}' https://dong-rt.arounidea.com/health 2>&1 | head -c 200)
-          echo "::notice title=rt-health::$rth"
+      - name: Probe app-identical (TLS, cert chain, CORS, API)
+        run: |
+          exec >/tmp/probe.txt 2>&1
+            echo "::notice title=dns-rt::getent: $(getent hosts dong-rt.arounidea.com || echo no-dns) / 1.1.1.1: $(curl -s 'https://1.1.1.1/dns-query?name=dong-rt.arounidea.com&type=A' -H 'accept: application/dns-json' | head -c 250) / google: $(curl -s 'https://dns.google/resolve?name=dong-rt.arounidea.com&type=A' | head -c 250)"
+            echo "::notice title=tls-strict::no -k, like the app: $(curl -s --resolve dong.arounidea.com:443:185.192.112.49 -o /dev/null -w 'http=%{http_code} ssl_verify=%{ssl_verify_result} err=%{errormsg}' --max-time 20 https://dong.arounidea.com/api/ 2>&1)"
+            chain=$(openssl s_client -connect 185.192.112.49:443 -servername dong.arounidea.com -showcerts </dev/null 2>&1 | grep -c 'BEGIN CERT' || true)
+            vrfy=$(openssl s_client -connect 185.192.112.49:443 -servername dong.arounidea.com </dev/null 2>&1 | grep -o 'Verify return code: [^ ]* ([^)]*)' | tail -1)
+            subj=$(openssl s_client -connect 185.192.112.49:443 -servername dong.arounidea.com </dev/null 2>&1 | grep -o 'subject=.*' | head -1 | cut -c1-160)
+            echo "::notice title=cert-chain::certs_in_chain=$chain $vrfy $subj"
+            pre=$(curl -s -o /dev/null -D - --http1.1 --resolve dong.arounidea.com:443:185.192.112.49 -X OPTIONS -H 'Origin: https://localhost' -H 'Access-Control-Request-Method: POST' -H 'Access-Control-Request-Headers: content-type, authorization' --max-time 20 https://dong.arounidea.com/api/auth/register 2>&1 | tr -d '\r' | grep -iE 'HTTP/|access-control' | paste -sd'|' -) || true
+            echo "::notice title=cors-preflight::$pre"
+            uname="probe_$RANDOM$RANDOM"
+            reg=$(curl -s --http1.1 --resolve dong.arounidea.com:443:185.192.112.49 -X POST -H 'Content-Type: application/json' -H 'Origin: https://localhost' --data-binary '{"fullName":"Probe User","username":"'"$uname"'","password":"probe-pass-1"}' -w '|CODE=%{http_code}' --max-time 20 https://dong.arounidea.com/api/auth/register 2>&1 | head -c 400) || true
+            tok=$(echo "$reg" | sed -n 's/.*"token":"\([^"]*\)".*/\1/p')
+            echo "::notice title=api-register::$reg"
+            me=$(curl -s --http1.1 --resolve dong.arounidea.com:443:185.192.112.49 -H 'Origin: https://localhost' -H "Authorization: Bearer $tok" -w '|CODE=%{http_code}' --max-time 20 https://dong.arounidea.com/api/users/me 2>&1 | head -c 300) || true
+            echo "::notice title=api-me::$me"
+            syn=$(curl -s --http1.1 --resolve dong.arounidea.com:443:185.192.112.49 -H 'Origin: https://localhost' -H "Authorization: Bearer $tok" -w '|CODE=%{http_code}' --max-time 20 https://dong.arounidea.com/api/sync 2>&1 | head -c 300) || true
+            echo "::notice title=api-sync::$syn"
+            rth=$(curl -s --max-time 10 -w '|CODE=%{http_code} ERR=%{errormsg}' https://dong-rt.arounidea.com/health 2>&1 | head -c 200) || true
+            echo "::notice title=rt-health::$rth"
+          cat /tmp/probe.txt
+          rm -rf /tmp/probe-art && mkdir -p /tmp/probe-art && cp /tmp/probe.txt /tmp/probe-art/
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: probe, path: /tmp/probe-art }
+
       - name: Run against live site
         env:
           RT_STATS: ${{ vars.RT_URL != '' && format('{0}/stats', vars.RT_URL) || '' }}
