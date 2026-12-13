@@ -27,6 +27,7 @@ jobs:
         run: |
           set +e
           {
+            echo "::notice title=dns-main::dong.arounidea.com getent: $(getent hosts dong.arounidea.com || echo no-dns) / 1.1.1.1: $(curl -s 'https://1.1.1.1/dns-query?name=dong.arounidea.com&type=A' -H 'accept: application/dns-json' | head -c 220) / google: $(curl -s 'https://dns.google/resolve?name=dong.arounidea.com&type=A' | head -c 220)"
             echo "::notice title=dns-rt::getent: $(getent hosts dong-rt.arounidea.com || echo no-dns) / 1.1.1.1: $(curl -s 'https://1.1.1.1/dns-query?name=dong-rt.arounidea.com&type=A' -H 'accept: application/dns-json' | head -c 250) / google: $(curl -s 'https://dns.google/resolve?name=dong-rt.arounidea.com&type=A' | head -c 250)"
             echo "::notice title=tls-strict::no -k, like the app: $(curl -s --resolve dong.arounidea.com:443:185.192.112.49 -o /dev/null -w 'http=%{http_code} ssl_verify=%{ssl_verify_result} err=%{errormsg}' --max-time 20 https://dong.arounidea.com/api/ 2>&1)"
             chain=$(openssl s_client -connect 185.192.112.49:443 -servername dong.arounidea.com -showcerts </dev/null 2>&1 | grep -c 'BEGIN CERT')
