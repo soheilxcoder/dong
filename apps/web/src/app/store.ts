@@ -14,7 +14,13 @@ const loadSettings = (): Settings => {
   // apiUrl semantics: undefined/'' → use the built-in server; 'local' → explicit offline mode (dev only); anything else → custom server
   // 'local' (offline mode) is honoured only for developers; early builds persisted it for everyone and left them unsynced
   const dev = localStorage.getItem('dong.dev') === '1';
-  const apiUrl = saved.apiUrl === 'local' ? (dev ? '' : DEFAULT_API_URL) : (saved.apiUrl || DEFAULT_API_URL);
+  // Migration: builds up to 1.0.75 could persist the then-default server URL ('https://products.arounidea.com/dong/api')
+  // into dong.settings (setSettings used to write `apiUrl || 'local'`). That host is dead — a stale saved URL must
+  // never win over the built-in default, otherwise the app shows "offline" forever after a server move.
+  const savedApi = (saved.apiUrl ?? '').trim();
+  const apiUrl = savedApi === 'local'
+    ? (dev ? '' : DEFAULT_API_URL)
+    : (savedApi && !savedApi.includes('products.arounidea.com') ? savedApi : DEFAULT_API_URL);
   return { theme: 'light', sound: true, notifications: true, onboarded: false, tours: {}, ...saved, apiUrl };
 };
 
@@ -77,8 +83,9 @@ export const useStore = create<State>((set, get) => ({
   setUser(u) { set({ user: u }); },
   setSettings(p) {
     const settings = { ...get().settings, ...p };
-    // '' (offline/relay mode) is persisted as 'local' so it survives loadSettings' default-server fallback
-    localStorage.setItem('dong.settings', JSON.stringify({ ...settings, apiUrl: settings.apiUrl || 'local' }));
+    // persist '' (never a sentinel like 'local'): loadSettings maps '' to the built-in default, so a
+    // future APK update that changes the default server can never be overridden by a stale saved URL
+    localStorage.setItem('dong.settings', JSON.stringify({ ...settings, apiUrl: settings.apiUrl || '' }));
     set({ settings });
     if (p.theme) applyTheme(p.theme);
     if (p.apiUrl !== undefined) {
