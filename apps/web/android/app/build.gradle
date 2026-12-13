@@ -10,8 +10,9 @@ android {
         // versionCode is supplied by CI (-PDONG_VERSION_CODE=<run number>) so every upload is unique
         versionCode (project.hasProperty('DONG_VERSION_CODE') ? project.property('DONG_VERSION_CODE').toInteger() : 1)
         versionName (project.hasProperty('DONG_VERSION_NAME') ? project.property('DONG_VERSION_NAME') : "1.0.0")
-        // Tapsell Mediation app key: injected by CI (-PTAPSELL_APP_ID=...). Default = Tapsell's public TEST key.
-        manifestPlaceholders = [TapsellMediationAppKey: (project.hasProperty('TAPSELL_APP_ID') ? project.property('TAPSELL_APP_ID') : "76798342-99a7-4a5f-bf5a-60a088d5dcfb")]
+        // Tapsell Mediation app key: injected by CI (-PTAPSELL_APP_ID=...). Default = the owner's real
+        // dashboard secret key (SDK >= 1.4.0 supports this format). It ships inside the APK manifest by design.
+        manifestPlaceholders = [TapsellMediationAppKey: (project.hasProperty('TAPSELL_APP_ID') ? project.property('TAPSELL_APP_ID') : "qnsirqlnnfiobfgbidktbntprfebicrlomsdbkapgjrpgltmkdihlbfmadkqbbgcokafrh")]
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
