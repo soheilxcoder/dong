@@ -11,9 +11,8 @@
  *  - one 320×50 banner anchored at the bottom; the UI shifts up via --safe-bottom so nothing is covered
  *  - a rare interstitial after "natural break" actions (save expense / confirm settlement),
  *    max 1 per 3 minutes and never during the first minute after launch
- *  - Tapsell's public TEST zones are used unless real zone ids are provided at build time
- *    (VITE_TAPSELL_BANNER_ZONE / VITE_TAPSELL_INTERSTITIAL_ZONE), so a build without a Tapsell
- *    account shows test ads instead of breaking.
+ *  - Real Tapsell zones from the owner's dashboard are baked in (REAL_ZONES); VITE_TAPSELL_*_ZONE
+ *    env vars can override them at build time.
  */
 import { Capacitor, registerPlugin, type PluginListenerHandle } from '@capacitor/core';
 
@@ -27,16 +26,17 @@ interface TapsellPlugin {
 }
 const Tapsell = registerPlugin<TapsellPlugin>('Tapsell');
 
-const TEST_ZONES = {
-  banner: 'e3d5999c-5990-4e31-8ce9-642ce040a7f4',
-  interstitial: 'b3972749-f62a-475a-9ff2-cfc9e2a40f87',
+/** Real zones from the owner's Tapsell dashboard (بنر استاندارد + آنی ویدئو). Env vars can still override. */
+const REAL_ZONES = {
+  banner: '6b1e5f9edebe0923f29b8ea5',
+  interstitial: '6b1e5fcd7f32831103c8a6e6',
 };
 const env = import.meta.env as Record<string, string | undefined>;
 export const ADS = {
   enabled: Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android' && env.VITE_ADS_ENABLED !== 'false',
-  usingTestZones: !env.VITE_TAPSELL_INTERSTITIAL_ZONE,
-  banner: env.VITE_TAPSELL_BANNER_ZONE || TEST_ZONES.banner,
-  interstitial: env.VITE_TAPSELL_INTERSTITIAL_ZONE || TEST_ZONES.interstitial,
+  usingTestZones: false,
+  banner: env.VITE_TAPSELL_BANNER_ZONE || REAL_ZONES.banner,
+  interstitial: env.VITE_TAPSELL_INTERSTITIAL_ZONE || REAL_ZONES.interstitial,
 };
 
 let ready = false;
