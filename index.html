@@ -12,7 +12,7 @@
     <link rel="icon" href="./icons/icon-192.png" />
     <link rel="apple-touch-icon" href="./icons/icon-192.png" />
     <title>دُنگ — تقسیم هزینه گروهی</title>
-    <script type="module" crossorigin src="/assets/index-OBXHY7In.js"></script>
+    <script type="module" crossorigin src="/assets/index-JXnRP-6f.js"></script>
     <link rel="stylesheet" crossorigin href="/assets/index-DBsURI8Z.css">
   <link rel="manifest" href="/manifest.webmanifest"><script id="vite-plugin-pwa:register-sw" src="/registerSW.js"></script></head>
   <body>
@@ -30,6 +30,20 @@
     <div id="boot"><div class="w">
       <div class="off">📶 اینترنت وصل نیست<br><small>برای ورود به دُنگ اتصال اینترنت را وصل کن؛ خودکار ادامه می‌دهیم.</small></div></div><div class="en">DONG</div></div>
     <script>(function(){var b=document.getElementById('boot');b.dataset.at=Date.now();function u(){if(!navigator.onLine)b.classList.add('offline');else b.classList.remove('offline')}u();addEventListener('online',u);addEventListener('offline',u);})();</script>
+    <script>
+      /* Android app: the web shell ships inside the APK — a service worker would cache an old shell
+         across app updates and keep serving the old UI (the "always offline" bug). Never register one
+         in the native app; drop any registration a previous version left behind. */
+      try {
+        if (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) {
+          if (navigator.serviceWorker) {
+            try { Object.defineProperty(navigator.serviceWorker, 'register', { value: function () { return new Promise(function () {}); }, configurable: true }); } catch (e) {}
+            navigator.serviceWorker.getRegistrations && navigator.serviceWorker.getRegistrations().then(function (rs) { rs.forEach(function (r) { r.unregister(); }); }).catch(function () {});
+          }
+          if (window.caches && caches.keys) caches.keys().then(function (ks) { ks.forEach(function (k) { caches.delete(k); }); }).catch(function () {});
+        }
+      } catch (e) {}
+    </script>
     <div id="root"></div>
   </body>
 </html>
